@@ -15,11 +15,6 @@ msgstr  "Project-Id-Version: biglinux-themes-gui\n"
         "Content-Transfer-Encoding: 8bit\n"
 
 #
-# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/desktop_manager.py, line: 101
-msgid   "Click to switch to the {} desktop environment"
-msgstr  ""
-
-#
 # File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 26
 msgid   "BigLinux Themes"
 msgstr  ""
@@ -149,4 +144,9 @@ msgstr  ""
 #
 # File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/theme_manager.py, line: 78
 msgid   "Click to apply the {} theme"
+msgstr  ""
+
+#
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/desktop_manager.py, line: 101
+msgid   "Click to switch to the {} desktop environment"
 msgstr  ""

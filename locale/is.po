@@ -15,10 +15,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: attranslate\n"
 # 
-# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
-msgid "Click to switch to the {} desktop environment"
-msgstr "Smelltu til að skipta yfir í {} skrifborðsumhverfið"
-# 
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/window.py, line: 24
 msgid "BigLinux Themes"
 msgstr "BigLinux Þemu"
@@ -89,6 +85,10 @@ msgid ""
 msgstr ""
 "Þú hefur notað þennan skrifborð áður, viltu endurheimta aðlögunina þína eða nota upprunalegu "
 "stillinguna?"
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
 # File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
@@ -184,3 +184,7 @@ msgstr "Villa að beita skjástillingum"
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/theme_manager.py, line: 78
 msgid "Click to apply the {} theme"
 msgstr "Smelltu til að beita {} þema."
+# 
+# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
+msgid "Click to switch to the {} desktop environment"
+msgstr "Smelltu til að skipta yfir í {} skrifborðsumhverfið"

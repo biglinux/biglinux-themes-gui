@@ -15,10 +15,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: attranslate\n"
 # 
-# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
-msgid "Click to switch to the {} desktop environment"
-msgstr "Klicka för att växla till {} skrivbordsmiljö"
-# 
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/window.py, line: 24
 msgid "BigLinux Themes"
 msgstr "BigLinux Teman"
@@ -77,6 +73,10 @@ msgid ""
 msgstr ""
 "Du har använt den här skrivbordet tidigare, vill du återställa din anpassning eller använda den "
 "ursprungliga konfigurationen?"
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
 # File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
@@ -170,3 +170,7 @@ msgstr "Fel vid tillämpning av visningsinställningar"
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/theme_manager.py, line: 78
 msgid "Click to apply the {} theme"
 msgstr "Klicka för att tillämpa {}-temat"
+# 
+# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
+msgid "Click to switch to the {} desktop environment"
+msgstr "Klicka för att växla till {} skrivbordsmiljö"

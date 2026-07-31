@@ -15,10 +15,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: attranslate\n"
 # 
-# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
-msgid "Click to switch to the {} desktop environment"
-msgstr "Klik for at skifte til {} skrivebords miljøet"
-# 
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/window.py, line: 24
 msgid "BigLinux Themes"
 msgstr "BigLinux Temaer"
@@ -77,6 +73,10 @@ msgid ""
 msgstr ""
 "Du har brugt denne desktop før, vil du gendanne din tilpasning eller bruge den originale "
 "konfiguration?"
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
 # File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
@@ -170,3 +170,7 @@ msgstr "Fejl ved anvendelse af skærmindstillinger"
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/theme_manager.py, line: 78
 msgid "Click to apply the {} theme"
 msgstr "Klik for at anvende {} temaet"
+# 
+# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
+msgid "Click to switch to the {} desktop environment"
+msgstr "Klik for at skifte til {} skrivebords miljøet"

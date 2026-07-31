@@ -15,10 +15,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: attranslate\n"
 # 
-# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
-msgid "Click to switch to the {} desktop environment"
-msgstr "Натисніть, щоб перемкнутися на середовище робочого столу {}"
-# 
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/window.py, line: 24
 msgid "BigLinux Themes"
 msgstr "BigLinux Теми"
@@ -77,6 +73,10 @@ msgid ""
 msgstr ""
 "Ви раніше використовували цей робочий стіл, чи хочете ви відновити свою персоналізацію або "
 "використовувати оригінальну конфігурацію?"
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
 # File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
@@ -172,3 +172,7 @@ msgstr "Помилка застосування налаштувань відо�
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/theme_manager.py, line: 78
 msgid "Click to apply the {} theme"
 msgstr "Натисніть, щоб застосувати тему {}"
+# 
+# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
+msgid "Click to switch to the {} desktop environment"
+msgstr "Натисніть, щоб перемкнутися на середовище робочого столу {}"

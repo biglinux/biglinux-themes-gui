@@ -15,10 +15,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: attranslate\n"
 # 
-# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
-msgid "Click to switch to the {} desktop environment"
-msgstr "Klõpsa, et vahetada {} töölaua keskkonda"
-# 
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/window.py, line: 24
 msgid "BigLinux Themes"
 msgstr "BigLinuxi teemad"
@@ -77,6 +73,10 @@ msgid ""
 msgstr ""
 "Oled olete seda töölauad varem kasutanud, kas soovite taastada oma kohandused või kasutada "
 "originaalset konfiguratsiooni?"
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
+# 
+# File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
 # File: biglinux-themes-gui/usr/share/biglinux/biglinux-themes-gui/window.py, line: 385
 # 
@@ -170,3 +170,7 @@ msgstr "Vea seadete rakendamisel tekkis viga"
 # File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/theme_manager.py, line: 78
 msgid "Click to apply the {} theme"
 msgstr "Klõpsa, et rakendada {} teemat"
+# 
+# File: biglinux-themes-gui/usr/share/bigbashview/apps/biglinux-themes-gui/desktop_manager.py, line: 101
+msgid "Click to switch to the {} desktop environment"
+msgstr "Klõpsa, et vahetada {} töölaua keskkonda"
