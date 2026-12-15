@@ -63,11 +63,9 @@
        transform="translate(252.58,11.53)" />
     <text
        id="text672"
-       x="534.96399"
+       x="452.35"
        y="137.87801"
-       style="font-weight:700;font-size:24px;font-family:Lato-Bold, Lato;letter-spacing:-0.02em;direction:rtl;fill:#4374ba;stroke:none;stroke-width:2px;stroke-miterlimit:10"><tspan
-         id="tspan674"
-         style="text-align:end;direction:ltr;text-anchor:end;stroke:none">Modern</tspan></text>
+       style="font-weight:700;font-size:24px;font-family:Lato-Bold, Lato;letter-spacing:-0.02em;fill:#4374ba;stroke:none;stroke-width:2px;stroke-miterlimit:10">Modern</text>
     <rect
        id="rect373"
        width="169.265"
