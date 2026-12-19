@@ -5,16 +5,16 @@ Implements the main application window and UI functionality.
 
 import gi
 import os
-import subprocess
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw
+from gi.repository import Gtk, Adw, Gio, GLib
 
 # Import the translation function
 from i18n import _
-from theme_manager import ThemeManager
+from theme_manager import THEME_RECORD, ThemeManager
 from desktop_manager import DesktopManager
+from utils import get_current_dir
 
 
 class ThemesWindow(Adw.ApplicationWindow):
@@ -36,6 +36,13 @@ class ThemesWindow(Adw.ApplicationWindow):
         self._setup_css()
         self._setup_ui()
         self._load_themes_and_desktops()
+
+        # big-theme-apps rewrites the record after every apply, whether this
+        # window started it or the tray's light/dark switch did.
+        self._theme_record_monitor = Gio.File.new_for_path(
+            THEME_RECORD
+        ).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self._theme_record_monitor.connect("changed", self._on_theme_record_changed)
 
     def _setup_css(self):
         """Set up custom CSS styling."""
@@ -59,19 +66,6 @@ class ThemesWindow(Adw.ApplicationWindow):
             /* Desktop section background */
             .desktop-section {
             background-color: var(--view-bg-color);
-            }
-
-            /* Change background of swith for change contrast option to ICC */
-            .boxed-list {
-            border-radius: 0;
-            box-shadow: none;
-            margin-left: -20px;
-            margin-right: -11px;
-            margin-bottom: -20px;
-            padding-left: 15px;
-            padding-right: 15px;
-            padding-bottom: 5px;
-            background-color: var(--secondary-sidebar-backdrop-color);
             }
         """
         css_provider.load_from_data(css)
@@ -120,32 +114,6 @@ class ThemesWindow(Adw.ApplicationWindow):
         self.theme_flowbox.set_selection_mode(Gtk.SelectionMode.NONE)
         self.theme_flowbox.connect("child-activated", self._on_theme_selected)
         theme_scroll.set_child(self.theme_flowbox)
-
-        # Add Enhanced Contrast switch at the bottom of sidebar using Adwaita components
-        # Only show if running on Wayland (ICC profile via kscreen-doctor requires Wayland)
-        self.contrast_prefs_group = None
-        self.contrast_switch_row = None
-        self._contrast_handler_id = None
-        self._pending_contrast_state = None
-        self._original_contrast_state = None
-        
-        if self._is_wayland_session():
-            self.contrast_prefs_group = Adw.PreferencesGroup()
-            self.contrast_prefs_group.set_margin_start(0)
-            self.contrast_prefs_group.set_margin_end(0)
-            self.contrast_prefs_group.set_margin_top(12)
-            self.contrast_prefs_group.set_margin_bottom(8)
-
-            self.contrast_switch_row = Adw.SwitchRow()
-            self.contrast_switch_row.set_title(_("Enhanced Contrast"))
-            # Get initial state before connecting the signal to prevent triggering the dialog
-            initial_icc_state = self._get_icc_profile_status()
-            self.contrast_switch_row.set_active(initial_icc_state)
-            # Store handler ID to allow blocking/unblocking the signal
-            self._contrast_handler_id = self.contrast_switch_row.connect("notify::active", self._on_contrast_switch_toggled)
-
-            self.contrast_prefs_group.add(self.contrast_switch_row)
-            theme_box.append(self.contrast_prefs_group)
 
         theme_toolbar_view.set_content(theme_box)
         self.split_view.set_sidebar(theme_toolbar_view)
@@ -203,7 +171,6 @@ class ThemesWindow(Adw.ApplicationWindow):
     def _load_themes_and_desktops(self):
         """Load available themes and desktop configurations."""
         # Load themes
-        current_theme = self.theme_manager.get_current_theme()
         theme_list = self.theme_manager.get_theme_list()
 
         for theme_name in theme_list:
@@ -222,38 +189,9 @@ class ThemesWindow(Adw.ApplicationWindow):
             flowbox_child.set_margin_top(0)
             flowbox_child.set_margin_bottom(0)
 
-            # Highlight current theme with a checkmark
-            if theme_name == current_theme:
-                flowbox_child.add_css_class("frame")
-                flowbox_child.add_css_class("accent")
-                flowbox_child.add_css_class("active-bg")
-                check_icon = Gtk.Image.new_from_icon_name("object-select-symbolic")
-                check_icon.add_css_class("success")
-                check_icon.set_margin_top(10)
-                check_icon.set_margin_end(10)
-                check_icon.set_halign(Gtk.Align.END)
-                check_icon.set_valign(Gtk.Align.START)
-
-                # Get the theme widget and add the checkmark using an overlay container
-                theme_widget = flowbox_child.get_child()
-
-                if isinstance(theme_widget, Gtk.Box):
-                    # Create an overlay container
-                    overlay = Gtk.Overlay()
-
-                    # Remove the widget from the flowbox child first
-                    flowbox_child.set_child(None)
-
-                    # Add the theme widget to the overlay as the main content
-                    overlay.set_child(theme_widget)
-
-                    # Add the check icon as an overlay
-                    overlay.add_overlay(check_icon)
-
-                    # Set the overlay as the child of the flowbox child
-                    flowbox_child.set_child(overlay)
-
             self.theme_flowbox.append(flowbox_child)
+
+        self._mark_current_theme()
 
         # Load desktop configurations
         current_desktop = self.desktop_manager.get_current_desktop()
@@ -471,58 +409,88 @@ class ThemesWindow(Adw.ApplicationWindow):
             # The item already has an overlay, we just need to add another check icon
             widget.add_overlay(check_icon)
 
-    def _apply_theme(self, theme_name):
-        """Apply a theme and show notification."""
-        try:
-            print(f"Applying theme: {theme_name}")
-            self.theme_manager.set_theme(theme_name)
-            print("Theme application successful")
-
-            # Update selected theme in UI
-            i = 0
-            child = self.theme_flowbox.get_child_at_index(i)
-            updated_items = 0
-
-            while child:
-                if child.get_name() == theme_name:
-                    # Add visual indicators
-                    child.add_css_class("accent")
-                    child.add_css_class("active-bg")
-                    child.add_css_class("frame")
-                    child.set_halign(Gtk.Align.END)
-                    child.set_valign(Gtk.Align.START)
-
-                    # Add checkmark to the selected item
+    def _mark_current_theme(self):
+        """Mark the theme big-theme-apps recorded as the one in use."""
+        current_theme = self.theme_manager.get_current_theme()
+        i = 0
+        child = self.theme_flowbox.get_child_at_index(i)
+        while child:
+            widget = child.get_child()
+            if child.get_name() == current_theme:
+                child.add_css_class("accent")
+                child.add_css_class("active-bg")
+                child.add_css_class("frame")
+                if not isinstance(widget, Gtk.Overlay):
                     self._add_checkmark_to_widget(child)
+            else:
+                child.remove_css_class("accent")
+                child.remove_css_class("active-bg")
+                child.remove_css_class("frame")
+                if isinstance(widget, Gtk.Overlay):
+                    content = widget.get_child()
+                    widget.set_child(None)
+                    child.set_child(content)
+            i += 1
+            child = self.theme_flowbox.get_child_at_index(i)
 
-                    updated_items += 1
-                else:
-                    # Remove visual indicators
-                    child.remove_css_class("accent")
-                    child.remove_css_class("active-bg")
-                    child.remove_css_class("frame")
-                    child.set_halign(Gtk.Align.END)
-                    child.set_valign(Gtk.Align.START)
+    def _on_theme_record_changed(self, monitor, file, other_file, event):
+        """Follow a theme applied here or by the tray's light/dark switch."""
+        # A rewrite truncates the record first: read it once it is complete.
+        if event in (
+            Gio.FileMonitorEvent.CHANGES_DONE_HINT,
+            Gio.FileMonitorEvent.DELETED,
+            Gio.FileMonitorEvent.MOVED_IN,
+            Gio.FileMonitorEvent.RENAMED,
+        ):
+            self._mark_current_theme()
 
-                    # Remove any existing checkmark by recreating the child's content
-                    widget = child.get_child()
-                    if isinstance(widget, Gtk.Overlay):
-                        # Extract the original content box from the overlay
-                        content = widget.get_child()
-                        if content:
-                            # Remove from overlay and set directly as child
-                            widget.set_child(None)
-                            child.set_child(content)
+    def _apply_theme(self, theme_name):
+        """Apply a theme off the main loop; the record monitor moves the mark."""
+        print(f"Applying theme: {theme_name}")
+        try:
+            process = Gio.Subprocess.new(
+                [os.path.join(get_current_dir(), "apply-theme.sh"), theme_name],
+                Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE,
+            )
+        except GLib.Error as error:
+            self._show_theme_error(error.message)
+            return
+        # One apply at a time: a second would wait on big-theme-apps' lock
+        # and report its result out of order.
+        self.theme_flowbox.set_sensitive(False)
+        process.communicate_utf8_async(None, None, self._on_theme_applied)
 
-                i += 1
-                child = self.theme_flowbox.get_child_at_index(i)
-
-            # Show toast notification
+    def _on_theme_applied(self, process, result):
+        """Report how the theme change ended."""
+        self.theme_flowbox.set_sensitive(True)
+        try:
+            stderr = process.communicate_utf8_finish(result)[2].strip()
+        except GLib.Error as error:
+            stderr = error.message
+        if process.get_successful():
             self._show_change_toast()
-        except Exception as e:
-            print(f"ERROR applying theme: {e}")
-            # Show error toast notification
-            self._show_error_toast(f"Error applying theme: {str(e)}")
+            return
+        self._show_theme_error(stderr)
+
+    def _show_theme_error(self, detail):
+        """Show why a theme could not be applied, in text that can be copied."""
+        print(f"ERROR applying theme: {detail}")
+        dialog = Adw.AlertDialog(
+            heading=_("The theme could not be applied"),
+            body=_("The theme tool reported:"),
+        )
+        details = Gtk.Label(
+            label=detail or _("It stopped without a message."),
+            selectable=True,
+            wrap=True,
+            xalign=0,
+        )
+        details.add_css_class("monospace")
+        dialog.set_extra_child(details)
+        dialog.add_response("close", _("Close"))
+        # Focus on the button: the label would open with all of its text selected.
+        dialog.set_default_response("close")
+        dialog.present(self)
 
     def _apply_desktop(self, desktop_name, clean=""):
         """Apply a desktop configuration and show notification."""
@@ -596,111 +564,3 @@ class ThemesWindow(Adw.ApplicationWindow):
         toast.set_timeout(5)
         toast.add_css_class("error")
         self.toast_overlay.add_toast(toast)
-
-    def _is_wayland_session(self):
-        """Check if the current session is running on Wayland."""
-        session_type = os.environ.get("XDG_SESSION_TYPE", "").lower()
-        return session_type == "wayland"
-
-    def _get_icc_profile_status(self):
-        """Check if ICC profile is currently active."""
-        try:
-            result = subprocess.run(
-                ["icc_profile_apply", "status"],
-                capture_output=True,
-                text=True,
-                check=False
-            )
-            # Check if any display has ACTIVE status
-            return "Status: ACTIVE" in result.stdout
-        except Exception as e:
-            print(f"Error checking ICC profile status: {e}")
-            return False
-
-    def _on_contrast_switch_toggled(self, switch, pspec):
-        """Handle enhanced contrast switch toggle."""
-        # Store the pending state (get actual boolean value from switch)
-        # and the current real state from the system
-        new_state = switch.get_active()
-        self._pending_contrast_state = new_state
-        self._original_contrast_state = self._get_icc_profile_status()
-
-        # Show confirmation dialog
-        dialog = Adw.MessageDialog(
-            transient_for=self,
-            heading=_("Display Settings"),
-            body=_("This will modify the display settings. Do you want to continue or configure manually?"),
-        )
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("manual", _("Configure Manually"))
-        dialog.add_response("apply", _("Apply"))
-        dialog.set_default_response("cancel")
-        dialog.set_response_appearance("apply", Adw.ResponseAppearance.SUGGESTED)
-        dialog.connect("response", self._on_contrast_dialog_response)
-        dialog.present()
-
-        # Return True to prevent the switch state from changing immediately
-        return True
-
-    def _on_contrast_dialog_response(self, dialog, response):
-        """Handle response from contrast confirmation dialog."""
-        # Close the dialog first
-        dialog.set_visible(False)
-
-        if response == "apply":
-            # Apply the ICC profile change
-            self._apply_icc_profile(self._pending_contrast_state)
-            # Block signal handler to prevent dialog from reopening
-            self.contrast_switch_row.handler_block(self._contrast_handler_id)
-            # Update switch to the new state
-            self.contrast_switch_row.set_active(self._pending_contrast_state)
-            # Unblock signal handler
-            self.contrast_switch_row.handler_unblock(self._contrast_handler_id)
-        elif response == "manual":
-            # Block signal handler to prevent dialog from reopening
-            self.contrast_switch_row.handler_block(self._contrast_handler_id)
-            # Restore switch to the original real state before opening settings
-            self.contrast_switch_row.set_active(self._original_contrast_state)
-            # Unblock signal handler
-            self.contrast_switch_row.handler_unblock(self._contrast_handler_id)
-            # Open KDE display configuration modules
-            try:
-                subprocess.Popen(
-                    ["kcmshell6", "kcm_nightlight", "kcm_kwinscreenedges", "kcm_kscreen"],
-                    start_new_session=True
-                )
-            except Exception as e:
-                print(f"Error opening display settings: {e}")
-                self._show_error_toast(_("Could not open display settings"))
-        else:  # cancel
-            # Block signal handler to prevent dialog from reopening
-            self.contrast_switch_row.handler_block(self._contrast_handler_id)
-            # Restore switch to the original real state
-            self.contrast_switch_row.set_active(self._original_contrast_state)
-            # Unblock signal handler
-            self.contrast_switch_row.handler_unblock(self._contrast_handler_id)
-
-        self._pending_contrast_state = None
-        self._original_contrast_state = None
-
-    def _apply_icc_profile(self, enable):
-        """Apply or remove ICC profile for enhanced contrast."""
-        action = "enable" if enable else "disable"
-        try:
-            result = subprocess.run(
-                ["icc_profile_apply", action],
-                capture_output=True,
-                text=True,
-                check=False
-            )
-            if result.returncode == 0:
-                status = _("Enhanced contrast enabled") if enable else _("Enhanced contrast disabled")
-                toast = Adw.Toast.new(status)
-                toast.set_timeout(3)
-                self.toast_overlay.add_toast(toast)
-            else:
-                print(f"ICC profile apply error: {result.stderr}")
-                self._show_error_toast(_("Error applying display settings"))
-        except Exception as e:
-            print(f"Error applying ICC profile: {e}")
-            self._show_error_toast(_("Error applying display settings"))
