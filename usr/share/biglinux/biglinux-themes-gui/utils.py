@@ -58,11 +58,6 @@ def get_current_desktop() -> str:
     return run_shell_script("actual-desktop.sh")
 
 
-def get_current_theme() -> str:
-    """Get the current theme."""
-    return run_shell_script("actual-theme.sh")
-
-
 def get_desktop_list() -> List[str]:
     """Get list of available desktop configurations."""
     return get_list_from_script("list-desktops.sh")
@@ -83,8 +78,3 @@ def check_desktop_used(desktop: str) -> bool:
 def apply_desktop(desktop: str, clean: str = "") -> None:
     """Apply a desktop configuration, optionally with clean flag."""
     run_shell_script("apply-desktop.sh", desktop, clean)
-
-
-def apply_theme(theme: str) -> None:
-    """Apply a theme."""
-    run_shell_script("apply-theme.sh", theme)

@@ -9,12 +9,13 @@ import subprocess
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw
+from gi.repository import Gtk, Adw, Gio, GLib
 
 # Import the translation function
 from i18n import _
-from theme_manager import ThemeManager
+from theme_manager import THEME_RECORD, ThemeManager
 from desktop_manager import DesktopManager
+from utils import get_current_dir
 
 
 class ThemesWindow(Adw.ApplicationWindow):
@@ -36,6 +37,13 @@ class ThemesWindow(Adw.ApplicationWindow):
         self._setup_css()
         self._setup_ui()
         self._load_themes_and_desktops()
+
+        # big-theme-apps rewrites the record after every apply, whether this
+        # window started it or the tray's light/dark switch did.
+        self._theme_record_monitor = Gio.File.new_for_path(
+            THEME_RECORD
+        ).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self._theme_record_monitor.connect("changed", self._on_theme_record_changed)
 
     def _setup_css(self):
         """Set up custom CSS styling."""
@@ -203,7 +211,6 @@ class ThemesWindow(Adw.ApplicationWindow):
     def _load_themes_and_desktops(self):
         """Load available themes and desktop configurations."""
         # Load themes
-        current_theme = self.theme_manager.get_current_theme()
         theme_list = self.theme_manager.get_theme_list()
 
         for theme_name in theme_list:
@@ -222,38 +229,9 @@ class ThemesWindow(Adw.ApplicationWindow):
             flowbox_child.set_margin_top(0)
             flowbox_child.set_margin_bottom(0)
 
-            # Highlight current theme with a checkmark
-            if theme_name == current_theme:
-                flowbox_child.add_css_class("frame")
-                flowbox_child.add_css_class("accent")
-                flowbox_child.add_css_class("active-bg")
-                check_icon = Gtk.Image.new_from_icon_name("object-select-symbolic")
-                check_icon.add_css_class("success")
-                check_icon.set_margin_top(10)
-                check_icon.set_margin_end(10)
-                check_icon.set_halign(Gtk.Align.END)
-                check_icon.set_valign(Gtk.Align.START)
-
-                # Get the theme widget and add the checkmark using an overlay container
-                theme_widget = flowbox_child.get_child()
-
-                if isinstance(theme_widget, Gtk.Box):
-                    # Create an overlay container
-                    overlay = Gtk.Overlay()
-
-                    # Remove the widget from the flowbox child first
-                    flowbox_child.set_child(None)
-
-                    # Add the theme widget to the overlay as the main content
-                    overlay.set_child(theme_widget)
-
-                    # Add the check icon as an overlay
-                    overlay.add_overlay(check_icon)
-
-                    # Set the overlay as the child of the flowbox child
-                    flowbox_child.set_child(overlay)
-
             self.theme_flowbox.append(flowbox_child)
+
+        self._mark_current_theme()
 
         # Load desktop configurations
         current_desktop = self.desktop_manager.get_current_desktop()
@@ -471,58 +449,88 @@ class ThemesWindow(Adw.ApplicationWindow):
             # The item already has an overlay, we just need to add another check icon
             widget.add_overlay(check_icon)
 
-    def _apply_theme(self, theme_name):
-        """Apply a theme and show notification."""
-        try:
-            print(f"Applying theme: {theme_name}")
-            self.theme_manager.set_theme(theme_name)
-            print("Theme application successful")
-
-            # Update selected theme in UI
-            i = 0
-            child = self.theme_flowbox.get_child_at_index(i)
-            updated_items = 0
-
-            while child:
-                if child.get_name() == theme_name:
-                    # Add visual indicators
-                    child.add_css_class("accent")
-                    child.add_css_class("active-bg")
-                    child.add_css_class("frame")
-                    child.set_halign(Gtk.Align.END)
-                    child.set_valign(Gtk.Align.START)
-
-                    # Add checkmark to the selected item
+    def _mark_current_theme(self):
+        """Mark the theme big-theme-apps recorded as the one in use."""
+        current_theme = self.theme_manager.get_current_theme()
+        i = 0
+        child = self.theme_flowbox.get_child_at_index(i)
+        while child:
+            widget = child.get_child()
+            if child.get_name() == current_theme:
+                child.add_css_class("accent")
+                child.add_css_class("active-bg")
+                child.add_css_class("frame")
+                if not isinstance(widget, Gtk.Overlay):
                     self._add_checkmark_to_widget(child)
+            else:
+                child.remove_css_class("accent")
+                child.remove_css_class("active-bg")
+                child.remove_css_class("frame")
+                if isinstance(widget, Gtk.Overlay):
+                    content = widget.get_child()
+                    widget.set_child(None)
+                    child.set_child(content)
+            i += 1
+            child = self.theme_flowbox.get_child_at_index(i)
 
-                    updated_items += 1
-                else:
-                    # Remove visual indicators
-                    child.remove_css_class("accent")
-                    child.remove_css_class("active-bg")
-                    child.remove_css_class("frame")
-                    child.set_halign(Gtk.Align.END)
-                    child.set_valign(Gtk.Align.START)
+    def _on_theme_record_changed(self, monitor, file, other_file, event):
+        """Follow a theme applied here or by the tray's light/dark switch."""
+        # A rewrite truncates the record first: read it once it is complete.
+        if event in (
+            Gio.FileMonitorEvent.CHANGES_DONE_HINT,
+            Gio.FileMonitorEvent.DELETED,
+            Gio.FileMonitorEvent.MOVED_IN,
+            Gio.FileMonitorEvent.RENAMED,
+        ):
+            self._mark_current_theme()
 
-                    # Remove any existing checkmark by recreating the child's content
-                    widget = child.get_child()
-                    if isinstance(widget, Gtk.Overlay):
-                        # Extract the original content box from the overlay
-                        content = widget.get_child()
-                        if content:
-                            # Remove from overlay and set directly as child
-                            widget.set_child(None)
-                            child.set_child(content)
+    def _apply_theme(self, theme_name):
+        """Apply a theme off the main loop; the record monitor moves the mark."""
+        print(f"Applying theme: {theme_name}")
+        try:
+            process = Gio.Subprocess.new(
+                [os.path.join(get_current_dir(), "apply-theme.sh"), theme_name],
+                Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE,
+            )
+        except GLib.Error as error:
+            self._show_theme_error(error.message)
+            return
+        # One apply at a time: a second would wait on big-theme-apps' lock
+        # and report its result out of order.
+        self.theme_flowbox.set_sensitive(False)
+        process.communicate_utf8_async(None, None, self._on_theme_applied)
 
-                i += 1
-                child = self.theme_flowbox.get_child_at_index(i)
-
-            # Show toast notification
+    def _on_theme_applied(self, process, result):
+        """Report how the theme change ended."""
+        self.theme_flowbox.set_sensitive(True)
+        try:
+            stderr = process.communicate_utf8_finish(result)[2].strip()
+        except GLib.Error as error:
+            stderr = error.message
+        if process.get_successful():
             self._show_change_toast()
-        except Exception as e:
-            print(f"ERROR applying theme: {e}")
-            # Show error toast notification
-            self._show_error_toast(f"Error applying theme: {str(e)}")
+            return
+        self._show_theme_error(stderr)
+
+    def _show_theme_error(self, detail):
+        """Show why a theme could not be applied, in text that can be copied."""
+        print(f"ERROR applying theme: {detail}")
+        dialog = Adw.AlertDialog(
+            heading=_("The theme could not be applied"),
+            body=_("The theme tool reported:"),
+        )
+        details = Gtk.Label(
+            label=detail or _("It stopped without a message."),
+            selectable=True,
+            wrap=True,
+            xalign=0,
+        )
+        details.add_css_class("monospace")
+        dialog.set_extra_child(details)
+        dialog.add_response("close", _("Close"))
+        # Focus on the button: the label would open with all of its text selected.
+        dialog.set_default_response("close")
+        dialog.present(self)
 
     def _apply_desktop(self, desktop_name, clean=""):
         """Apply a desktop configuration and show notification."""
