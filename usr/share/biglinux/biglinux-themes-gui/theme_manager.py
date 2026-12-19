@@ -14,7 +14,10 @@ from gi.repository import Gtk, GdkPixbuf, GLib, Gdk
 
 # Import the translation function
 from i18n import _
-from utils import get_current_theme, get_theme_list, apply_theme, get_current_dir
+from utils import get_theme_list, get_current_dir
+
+# big-theme-apps writes the name of the theme it applied here.
+THEME_RECORD = os.path.expanduser("~/.big_desktop_theme")
 
 
 class ThemeManager:
@@ -22,29 +25,19 @@ class ThemeManager:
 
     def __init__(self):
         """Initialize the theme manager."""
-        self.current_theme = get_current_theme()
         self.theme_list = get_theme_list()
-        self.theme_changed_callbacks = []
 
     def get_current_theme(self) -> str:
-        """Get the currently active theme."""
-        self.current_theme = get_current_theme()
-        return self.current_theme
+        """Get the theme big-theme-apps last applied, empty before any."""
+        try:
+            with open(THEME_RECORD, encoding="utf-8") as record:
+                return record.readline().strip()
+        except FileNotFoundError:
+            return ""
 
     def get_theme_list(self) -> List[str]:
         """Get the list of available themes."""
         return self.theme_list
-
-    def set_theme(self, theme_name: str) -> None:
-        """Set a theme as active."""
-        apply_theme(theme_name)
-        self.current_theme = theme_name
-        self._notify_theme_changed()
-
-    def _notify_theme_changed(self) -> None:
-        """Notify all registered callbacks about a theme change."""
-        for callback in self.theme_changed_callbacks:
-            callback(self.current_theme)
 
     def get_theme_image_path(self, theme_name: str) -> str:
         """Get the path to a theme's preview image."""
